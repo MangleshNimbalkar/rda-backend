@@ -1,0 +1,72 @@
+SELECT * FROM (
+    WITH cte1 AS (
+        SELECT DENSE_RANK() OVER (ORDER BY rc_project) AS job_num,
+        rc_project, rc_feature, lsf_submit_date_long_format, lsf_submitted, lsf_started, lsf_finished, rc_start, rc_end,
+        rc_duration, rc_reason, rc_date
+        FROM dwhrd_optimard2_hub.mdl_license_event
+        WHERE rc_event="Used" AND rc_feature IN {feature_list}
+        AND lsf_submit_date_long_format>="{submit_date_start}" AND lsf_submit_date_long_format<="{submit_date_end}" AND rc_vendor IN {rc_vendor_list}
+        ORDER BY rc_project, rc_start, rc_end
+    ),
+
+    cte1_muc AS (
+        SELECT DENSE_RANK() OVER (ORDER BY rc_project) AS job_num,
+        lisa.rc_project, lisa.rc_feature, libas.lsf_submit_date_long_format, libas.lsf_submitted, libas.lsf_started, libas.lsf_finished, lisa.rc_start, lisa.rc_end, lisa.rc_duration, lisa.rc_reason,
+        lisa.rc_date
+        FROM dwhrd_optimard2_hub.mdl_license_event AS lisa LEFT JOIN dwhrd_optimard2_hub.mdl_libas AS libas
+        ON lisa.rc_lj2 = libas.lsf_lj2
+        WHERE libas.lsf_submit_cal_year_month>="{submit_date_month_start}" AND libas.lsf_submit_cal_year_month<="{submit_date_month_end}" AND lisa.rc_event="Used" AND lisa.rc_feature IN {feature_list}
+        AND lisa.rc_uhostname LIKE "%muclc%" AND lisa.rc_vendor IN {rc_vendor_list}
+        ORDER BY lisa.rc_project, lisa.rc_start, lisa.rc_end
+    ),
+
+    cte1_all AS (
+        SELECT * FROM cte1
+        UNION
+        SELECT * FROM cte1_muc
+    ),
+
+    cte2 AS (
+        SELECT *,
+        ROW_NUMBER() OVER (PARTITION BY rc_project ORDER BY rc_start, rc_end) AS feature_num
+        FROM cte1_all
+        ORDER BY rc_start, rc_end
+    ),
+
+    cte3 AS (
+        SELECT * FROM (
+            SELECT a.*, b.feature_num AS b_feature_num,
+            CASE
+                WHEN b.feature_num IS NULL THEN NULL
+                ELSE b.rc_start
+            END AS next_rc_starts
+            FROM cte2 AS a LEFT JOIN cte2 AS b
+            ON a.rc_project = b.rc_project AND (a.feature_num < b.feature_num AND a.rc_start!=b.rc_start AND b.rc_start >= a.rc_end)
+        ) AS x1
+        ORDER BY rc_start, rc_end
+    ),
+
+    cte4 AS (
+        SELECT job_num, rc_project, rc_feature, lsf_submit_date_long_format, lsf_submitted, lsf_started, lsf_finished,
+        rc_start, rc_end, rc_duration, COALESCE(MIN(next_rc_starts), NULL) AS min_next_rc_start, rc_date, rc_reason,
+        EXTRACT(rc_end, "HOUR") AS hour_rc_end, EXTRACT(rc_start, "MINUTE") AS minute_rc_end
+        FROM cte3
+        GROUP BY job_num, rc_project, rc_feature, lsf_submit_date_long_format, lsf_submitted, lsf_started, lsf_finished,
+        rc_start, rc_end, rc_duration, rc_reason, rc_date
+        ORDER BY rc_project, rc_date, rc_start
+    ),
+
+    cte5 AS (
+        SELECT rc_project, rc_start, rc_end, rc_date, hour_rc_end, minute_rc_end,
+        LAG(rc_date) OVER (PARTITION BY rc_project ORDER BY rc_date) AS prev_rc_date,
+        ROW_NUMBER() OVER (PARTITION BY rc_project ORDER BY rc_date) AS row_num
+        FROM cte4
+
+        ORDER BY rc_project, rc_date, rc_start
+    )
+
+    SELECT * FROM cte5
+
+    ORDER BY rc_project, rc_date, rc_start
+) AS x
+ORDER BY rc_project, rc_date, rc_start

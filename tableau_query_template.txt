@@ -1,0 +1,53 @@
+SELECT * FROM (
+    WITH cte1 AS (
+        SELECT * FROM {user_table_name}
+    ),
+     
+    cte2 AS (
+        SELECT rc_project, lsf_submitted, lsf_started, lsf_finished, lsf_projectname, lsf_subprojectname, lsf_username, lsf_flow, lsf_duration_seconds, lsf_jobslots, lsf_cluster,lsf_cputime, rc_feature, rc_start,
+        rc_end, rc_date, rc_reason, rc_duration, rc_vendor, lsf_costcenter, rc_uhostname, lsf_ou, lsf_queue, lsf_origcmd, lsf_command, lsf_submit_date_long_format
+        FROM dwhrd_optimard2_hub.mdl_license_event
+        WHERE lsf_submit_date_long_format>="{submit_date_start}" AND lsf_submit_date_long_format<="{submit_date_end}" AND rc_event="Used" AND rc_feature IN {feature_list}
+                AND rc_vendor IN {rc_vendor_list}
+        UNION
+        SELECT lisa.rc_project,
+               libas.lsf_submitted,
+               libas.lsf_started,
+               libas.lsf_finished,
+               libas.lsf_projectname,
+               libas.lsf_subprojectname,
+               libas.lsf_username,
+               libas.lsf_flow,
+               libas.lsf_duration_seconds,
+               libas.lsf_jobslots,
+               libas.lsf_cluster,
+               libas.lsf_cputime,
+               lisa.rc_feature,
+               lisa.rc_start,
+               lisa.rc_end,
+               lisa.rc_date,
+               lisa.rc_reason,
+               lisa.rc_duration,
+               lisa.rc_vendor,
+               lisa.lsf_costcenter,
+               lisa.rc_uhostname,
+               lisa.lsf_ou,
+               lisa.lsf_queue,
+               lisa.lsf_origcmd,
+               lisa.lsf_command,
+               lisa.lsf_submit_date_long_format
+       FROM   dwhrd_optimard2_hub.mdl_license_event AS lisa
+               LEFT OUTER JOIN dwhrd_optimard2_hub.mdl_libas AS libas
+                            ON lisa.rc_lj2 = libas.lsf_lj2
+        WHERE
+              lisa.rc_uhostname LIKE 'muclc%' 
+              AND lisa.rc_event = "Used"
+              AND lisa.rc_feature IN {feature_list}
+              AND libas.lsf_submit_date_long_format>="{submit_date_start}"
+              AND libas.lsf_submit_date_long_format <= "{submit_date_end}"
+    )
+     
+    SELECT b.*, a.whole_rc_duration
+    FROM cte1 AS a LEFT JOIN cte2 AS b
+    ON a.rc_project = b.rc_project AND a.rc_start = b.rc_start AND a.rc_date = b.rc_date
+) AS x

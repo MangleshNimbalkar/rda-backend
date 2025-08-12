@@ -1,0 +1,58 @@
+[
+  {
+    "timestamp": "2025-08-05T14:16:59.757310",
+    "query_execution_time": 52.58,
+    "rows_processed": 6806,
+    "thread_count": 8,
+    "table_name": "test_manglesh",
+    "processing_duration": 0
+  },
+  {
+    "timestamp": "2025-08-05T17:52:40.696319",
+    "query_execution_time": 118.07,
+    "rows_processed": 6806,
+    "thread_count": 8,
+    "table_name": "test_manglesh",
+    "processing_duration": 0
+  },
+  {
+    "timestamp": "2025-08-06T14:30:19.251443",
+    "query_execution_time": 58.82,
+    "rows_processed": 179258,
+    "thread_count": 8,
+    "table_name": "sdevice_all_july_month_demo_data",
+    "processing_duration": 0
+  },
+  {
+    "timestamp": "2025-08-11T15:58:12.142116",
+    "query_execution_time": 27.63,
+    "rows_processed": 14961,
+    "thread_count": 8,
+    "table_name": "test_manglesh",
+    "processing_duration": 0
+  },
+  {
+    "timestamp": "2025-08-11T16:21:45.096780",
+    "query_execution_time": 28.58,
+    "rows_processed": 14961,
+    "thread_count": 8,
+    "table_name": "test_manglesh",
+    "processing_duration": 0
+  },
+  {
+    "timestamp": "2025-08-12T11:13:38.890577",
+    "query_execution_time": 85.0,
+    "rows_processed": 6968,
+    "thread_count": 8,
+    "table_name": "test_manglesh",
+    "processing_duration": 0
+  },
+  {
+    "timestamp": "2025-08-12T11:16:27.188659",
+    "query_execution_time": 24.54,
+    "rows_processed": 6968,
+    "thread_count": 8,
+    "table_name": "test_manglesh",
+    "processing_duration": 0
+  }
+]
